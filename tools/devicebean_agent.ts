@@ -1,13 +1,14 @@
 // Enumerazione dei DeviceBean caricati dall'app Lefant (OEM Tuya/ThingClips).
 // Per ogni device invia {type:"device", name, device_id, local_key, mac},
 // alla fine {type:"complete"}. Su errore {type:"error", error}.
+import Java from "frida-java-bridge";
 
 (function () {
   var classes = [
     "com.thingclips.smart.sdk.bean.DeviceBean",
     "com.tuya.smart.sdk.bean.DeviceBean"
   ];
-  var seen = {};
+  var seen: { [key: string]: boolean } = {};
   var pending = classes.length;
   var finished = false;
 

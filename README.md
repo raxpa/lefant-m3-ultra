@@ -63,24 +63,19 @@ Per tornare all'app Lefant basta ri-abbinarlo (la key **cambia**: va riletta).
 
 ### B. Estrazione dall'app Lefant via emulatore Android + Frida
 
-Il robot **resta abbinato all'app Lefant**. Serve un emulatore Android su cui
-girare l'app Lefant con Frida che legge i `DeviceBean` in memoria.
+Il robot **resta abbinato all'app Lefant**. L'ambiente è già pronto in
+`android/` (SDK + AVD + APK ufficiale da useerobot.com):
 
-1. Installa Android Studio → crea un AVD con immagine **"Google APIs"**
-   (**non** "Play Store", altrimenti `adb root` non funziona e frida-server
-   non può girare). Su Apple Silicon scegli un'immagine arm64.
-2. Avvia l'emulatore, scarica l'APK di Lefant (es. APKMirror) e installalo:
-   `adb install lefant.apk`
-3. Nell'emulatore: login Lefant, apri la schermata con la lista dei dispositivi.
-4. Dal Mac:
+```bash
+./tools/emulator.sh                  # avvia l'AVD (immagine Google APIs, adb root ok)
+# nell'emulatore: apri Lefant, login, apri la lista dispositivi
+python3 lefant.py extract            # estrae device_id/local_key e salva in config
+```
 
-   ```bash
-   python3 lefant.py extract            # o: python3 tools/extract_keys.py
-   ```
-
-   Lo script trova adb/emulatore, scarica il frida-server giusto per la tua
-   versione di frida e l'ABI dell'emulatore, lo avvia, attacca l'app e salva
-   tutto in `~/.config/lefant/config.json`.
+L'estrattore trova adb in `android/sdk/platform-tools`, avvia frida-server
+sull'emulatore, attacca l'app (`com.yunshi.robotlife`) ed enumera i
+`DeviceBean` in memoria. Serve che l'app abbia caricato i device: fai login
+e apri la schermata del robot prima di lanciare extract.
 
 Ispirato a [hectorzin/Lefant-Home-Assistant-LocalTuya](https://github.com/hectorzin/Lefant-Home-Assistant-LocalTuya)
 (validato su M210 Pro Omni; M3 Ultra non è nella lista testata ma il meccanismo

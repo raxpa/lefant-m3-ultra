@@ -9,3 +9,7 @@ lefant.local.json
 
 # Frida server binari scaricati per l'emulatore
 tools/frida-server*
+
+# Android SDK / AVD / APK (scaricati, ~3 GB)
+android/
+node_modules/

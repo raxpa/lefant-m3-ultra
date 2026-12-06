@@ -29,7 +29,7 @@ from threading import Event
 
 PACKAGE = "com.yunshi.robotlife"
 TOOLS_DIR = Path(__file__).resolve().parent
-AGENT_PATH = TOOLS_DIR / "devicebean_agent.js"
+AGENT_PATH = TOOLS_DIR / "devicebean_agent.ts"
 CONFIG_PATH = Path(os.environ.get("LEFANT_CONFIG", "~/.config/lefant/config.json")).expanduser()
 
 ABI_MAP = {"arm64-v8a": "arm64", "armeabi-v7a": "arm", "armeabi": "arm", "x86": "x86", "x86_64": "x86_64"}
@@ -52,7 +52,11 @@ def run(cmd: list[str], timeout: float = 20) -> str:
 
 
 def locate_adb(explicit: str | None) -> str:
-    candidates = [explicit, shutil.which("adb")]
+    candidates = [
+        explicit,
+        str(TOOLS_DIR.parent / "android" / "sdk" / "platform-tools" / "adb"),
+        shutil.which("adb"),
+    ]
     sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if sdk:
         candidates.append(str(Path(sdk) / "platform-tools" / "adb"))
@@ -157,12 +161,27 @@ def ensure_frida_server(adb: str, serial: str, server_path: str | None) -> None:
     raise ToolError("frida-server non parte sull'emulatore.")
 
 
+def build_agent() -> str:
+    frida = frida_module()
+    bridge = TOOLS_DIR / "node_modules" / "frida-java-bridge"
+    if not bridge.is_dir():
+        raise ToolError("frida-java-bridge mancante: npm install frida-java-bridge dentro tools/")
+    diagnostics: list[str] = []
+    try:
+        compiler = frida.Compiler()
+        compiler.on("diagnostics", lambda d: diagnostics.append(str(d)))
+        return compiler.build(str(AGENT_PATH), project_root=str(TOOLS_DIR))
+    except Exception as exc:
+        detail = "\n".join(diagnostics)
+        raise ToolError(f"Compilazione agent fallita: {exc}\n{detail}") from exc
+
+
 def extract(pid: int, timeout: float) -> list[dict]:
     frida = frida_module()
-    agent_src = AGENT_PATH.read_text()
+    bundle = build_agent()
     device = frida.get_usb_device(timeout=10000)
     session = device.attach(pid)
-    script = session.create_script(agent_src)
+    script = session.create_script(bundle)
     records: dict[str, dict] = {}
     errors: list[str] = []
     done = Event()
