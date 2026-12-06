@@ -14,3 +14,4 @@ tools/frida-server*
 android/
 node_modules/
 ha/
+.DS_Store
