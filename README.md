@@ -32,21 +32,92 @@ Tuya IoT e l'app Lefant **non espone** uno scanner QR per "Link App Account".
 Il metodo usato qui — **verificato su M3 Ultra** — estrae la key dall'app
 stessa senza disaccoppiare il robot.
 
-### Estrazione dall'app Lefant via emulatore Android + Frida
+### Estrazione dall'app Lefant via emulatore Android + Frida — passo passo
 
-Il robot **resta abbinato all'app Lefant**. L'ambiente è già pronto in
-`android/` (SDK + AVD + APK ufficiale da useerobot.com):
+Il robot **resta abbinato all'app Lefant**: installiamo la stessa app in un
+emulatore Android sul Mac, facciamo login con il nostro account e leggiamo
+la key dalla memoria dell'app con Frida. Guida completa anche in
+[`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md).
+
+**1. Toolchain** (serve solo `sdkmanager`, non Android Studio):
 
 ```bash
-./tools/emulator.sh                  # avvia l'AVD (immagine Google APIs, adb root ok)
-# nell'emulatore: apri Lefant, login, apri la lista dispositivi
-python3 lefant.py extract            # estrae device_id/local_key e salva in config
+brew install --cask android-commandlinetools
+brew install openjdk
 ```
 
-L'estrattore trova adb in `android/sdk/platform-tools`, avvia frida-server
-sull'emulatore, attacca l'app (`com.yunshi.robotlife`) ed enumera i
-`DeviceBean` in memoria. Serve che l'app abbia caricato i device: fai login
-e apri la schermata del robot prima di lanciare extract.
+**2. SDK locale dentro il progetto** (~2 GB, gitignored):
+
+```bash
+mkdir -p android/sdk/cmdline-tools
+cp -R "$(brew --prefix)/share/android-commandlinetools/cmdline-tools/latest" \
+      android/sdk/cmdline-tools/latest
+export ANDROID_SDK_ROOT="$PWD/android/sdk"
+
+"$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+    "platform-tools" "emulator" \
+    "system-images;android-34;google_apis;arm64-v8a" \
+    "platforms;android-34"
+```
+
+- `google_apis` e **non** `playstore`: serve `adb root`, impossibile sulle
+  immagini Play Store.
+- `arm64-v8a` = nativo su Apple Silicon; su Mac Intel usa `x86_64`.
+
+**3. Crea e avvia l'emulatore:**
+
+```bash
+"$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager" \
+    create avd -n lefant -d "pixel_6" \
+    -k "system-images;android-34;google_apis;arm64-v8a"
+
+./tools/emulator.sh &                 # finestra Android si apre
+android/sdk/platform-tools/adb wait-for-device
+android/sdk/platform-tools/adb root   # userdebug → ok
+```
+
+**4. Installa l'app ufficiale.** L'APK si scarica dalla fonte ufficiale
+(il QR nel manuale del robot porta a `mobile.useerobot.com`; in alternativa
+una copia dell'app già installata sul telefono via `adb pull` del suo APK
+da un dispositivo Android reale):
+
+```bash
+android/sdk/platform-tools/adb install lefant.apk
+```
+
+**5. Nell'emulatore**: apri Lefant → **login con lo stesso account**
+dell'iPhone → apri la pagina del robot (serve che i dati del device siano
+in memoria).
+
+**6. Estrai la key:**
+
+```bash
+python3 lefant.py extract
+```
+
+L'estrattore installa e avvia `frida-server` sull'emulatore, attacca l'app
+(`com.yunshi.robotlife`), enumera i bean device in memoria
+(`DeviceBean`/`DeviceRespBean`) e salva `device_id` + `local_key` + IP in
+`~/.config/lefant/config.json`. Fatto: `python3 lefant.py status` parla
+subito col robot.
+
+Problemi noti e soluzioni (app congelata dopo detach, timeout di
+`script.load`, ecc.): vedi
+[`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md) §5.
+
+**7. (Bonus) Sniffare nuovi comandi dell'app.** Con l'app aperta
+nell'emulatore:
+
+```bash
+python3 tools/sniff_dps.py          # aggancia publishDps/sendCommand
+# poi premi un pulsante nell'app → stampa il payload DP esatto
+```
+
+È così che abbiamo scoperto la selezione stanze (frame `0x14` su dp15) e i
+comandi stazione (dp158): i payload catturati si replicano identici in LAN
+con `lefant raw <dp> <valore>`. Per i comandi osservabili in chiaro basta
+invece `lefant monitor --all` in un terminale mentre premi i pulsanti
+nell'app.
 
 Ispirato a [hectorzin/Lefant-Home-Assistant-LocalTuya](https://github.com/hectorzin/Lefant-Home-Assistant-LocalTuya)
 (validato su M210 Pro Omni; M3 Ultra non è nella lista testata ma il meccanismo
