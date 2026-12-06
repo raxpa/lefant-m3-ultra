@@ -1,0 +1,60 @@
+# Lefant M3 Ultra — integrazione veloce via shell_command
+# Richiede: /config/lefant/lefant.py + /config/lefant/config.json
+# e `pip install tinytuya` dentro il container homeassistant.
+
+shell_command:
+  lefant_start: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py start
+  lefant_pause: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py pause
+  lefant_dock: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py dock
+  lefant_locate: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py locate
+  lefant_station_empty: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py station empty
+  lefant_station_wash: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py station wash
+  lefant_station_stop: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py station stop
+  lefant_clean_cucina: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py clean-rooms cucina
+  lefant_clean_soggiorno: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py clean-rooms soggiorno
+  lefant_clean_camera: >-
+    LEFANT_CONFIG=/config/lefant/config.json
+    python3 /config/lefant/lefant.py clean-rooms camera
+
+command_line:
+  - sensor:
+      name: "Lefant Batteria"
+      unique_id: lefant_battery
+      command: >-
+        LEFANT_CONFIG=/config/lefant/config.json
+        python3 /config/lefant/lefant.py dps
+      value_template: "{{ value_json['8'] }}"
+      unit_of_measurement: "%"
+      device_class: battery
+      scan_interval: 300
+  - sensor:
+      name: "Lefant Stato"
+      unique_id: lefant_state
+      command: >-
+        LEFANT_CONFIG=/config/lefant/config.json
+        python3 /config/lefant/lefant.py dps
+      value_template: "{{ value_json['5'] }}"
+      json_attributes:
+        - "6"   # minuti ultima pulizia
+        - "7"   # m² ultima pulizia
+        - "9"   # aspirazione
+        - "10"  # livello acqua
+      scan_interval: 300

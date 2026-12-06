@@ -13,3 +13,4 @@ tools/frida-server*
 # Android SDK / AVD / APK (scaricati, ~3 GB)
 android/
 node_modules/
+ha/
