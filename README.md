@@ -99,10 +99,15 @@ lefant start           # avvia pulizia (dp1+dp2)
 lefant pause / stop    # pausa (dp2=false)
 lefant dock            # ritorno alla base (dp3=true)
 lefant mode fastmapping         # mappatura rapida
-lefant mode CleanModeSectorbased # pulizia a settori
 lefant fan strong      # aspirazione: closed|gentle|normal|strong|superStrong
 lefant water middle    # acqua: closed|low|middle|high
 lefant locate          # il robot suona (dp13)
+lefant clean-rooms cucina            # pulizia stanza (o id numerici)
+lefant clean-rooms soggiorno camera  # più stanze
+lefant clean-rooms cucina --passes 2 # stessa stanza, 2 passate
+lefant station empty   # svuota contenitore (dp158 sub=01)
+lefant station wash    # lava mop (dp158 sub=02)
+lefant station stop    # interrompi task stazione (dp158 sub=05)
 lefant raw 9 strong    # invia un DP arbitrario (per sperimentare)
 lefant config          # mostra config (key mascherata)
 ```
@@ -122,11 +127,18 @@ lefant config          # mostra config (key mascherata)
 | 9  | suction | rw enum: closed, gentle, normal, strong, superStrong |
 | 10 | cistern (acqua) | rw enum: closed, low, middle, high |
 | 13 | seek? | da confermare (beep) |
-| 15, 101-103, 120, 150-160 | canali AA-frame | comandi/report protocollo laser |
-| 150 | personalized_cleaning | id stanze osservati: 4-9; nomi su dp183 |
+| 15 | command_trans | selezione stanze: frame `0x14` (catturato via Frida) |
+| 101-103, 120, 150-160 | canali AA-frame | comandi/report protocollo laser |
+| 150 | personalized_cleaning | report lista stanze; nomi stanza su dp183 |
+| 158 | comandi stazione | `AA 00 02 00 <sub> <ck>`: 01=svuota, 02=lava mop, 05=stop |
 | 182 | dati mappa | binario, non-AA |
 | 125 | is_charging | ro bool |
-| 27, 45, 122, 162, 165, 171-174 | da identificare | |
+| 27, 45, 110, 122, 162, 165, 171-174 | da identificare | |
+
+Documentazione completa e pubblicabile della mappa DP:
+[`docs/lefant-m3-ultra-dps.md`](docs/lefant-m3-ultra-dps.md).
+Come è stata ottenuta (metodo replicabile su altri robot Tuya OEM):
+[`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md).
 
 Schema di riferimento (famiglia M210 Pro Omni): `docs/dp_schema_m210_pro_omni.json`.
 
@@ -143,10 +155,12 @@ Per scoprire i DP reali del tuo robot:
 
 4. `lefant raw <dp> <valore>` per inviare comandi di test.
 
-Gli id delle stanze per `clean-rooms` si trovano di solito in un DP tipo
-`personalized_cleaning` (visibile con `dps`): gli id sono uno per stanza in ordine.
-La pulizia stanze usa il frame Tuya laser-robot `AA len 14 passes n_rooms ids... cksum`
-sul DP `command_trans`.
+Gli id delle stanze sono specifici della mappa: il mapping `id → nome` viene
+riportato su **dp183** a ogni salvataggio della mappa (osservalo con
+`lefant monitor --all` mentre rinomini una stanza nell'app). La selezione
+usa il frame `AA len 14 <passate> <n_stanze> <id...> <cksum>` su **dp15**,
+preceduto da `dp2=true` + `dp1=false` e seguito da `dp4=CleanModeSectorbased`
+— la stessa sequenza che `clean-rooms` invia automaticamente.
 
 ## Home Assistant (quando vorrai)
 
