@@ -28,21 +28,8 @@ Tuya sulla LAN. **Non serve la local key.**
 ## Passo 2 — ottieni la local key
 
 Il robot è abbinato all'app Lefant: la key non è accessibile da un normale progetto
-Tuya IoT. Quattro opzioni, in ordine di convenienza:
-
-### 0. QR "Link App Account" (prova da 5 minuti, non sempre supportata)
-
-1. Account gratuito su <https://platform.tuya.com> → *Cloud → Development* →
-   nuovo progetto, data center **Central Europe**.
-2. Tab *Devices* → **Link App Account** → appare un QR code.
-3. Nell'app Lefant cerca uno scanner QR (tasto "+" → Scan/Scansiona, oppure
-   in *Io → impostazioni*) e scansiona il QR.
-4. Se il link riesce, i device compaiono nel progetto e la local key si legge
-   in *API Explorer* (Device Management → dettaglio device) o con
-   `python3 -m tinytuya wizard`.
-
-Non tutte le OEM app espongono lo scanner: se non lo trovi, passa alle opzioni
-seguenti.
+Tuya IoT e l'app Lefant **non espone** uno scanner QR per "Link App Account".
+Tre opzioni, in ordine di convenienza:
 
 ### A. Smart Life (la più facile, ma il robot lascia l'app Lefant)
 
