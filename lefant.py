@@ -46,9 +46,18 @@ class CliError(RuntimeError):
 
 def load_config() -> dict:
     cfg: dict = {}
+    # fallback: devices.json prodotto da `python3 -m tinytuya wizard`
+    for devfile in (CONFIG_PATH.with_name("devices.json"), Path("devices.json")):
+        if devfile.is_file() and not cfg:
+            try:
+                first = json.loads(devfile.read_text())[0]
+                cfg = {"device_id": first.get("id"), "local_key": first.get("key"),
+                       "ip": first.get("ip"), "version": first.get("version")}
+            except (json.JSONDecodeError, IndexError, TypeError):
+                pass
     if CONFIG_PATH.is_file():
         try:
-            cfg = json.loads(CONFIG_PATH.read_text())
+            cfg = {**cfg, **json.loads(CONFIG_PATH.read_text())}
         except json.JSONDecodeError as exc:
             raise CliError(f"Config non valida: {CONFIG_PATH} ({exc})")
     for env, key in (
