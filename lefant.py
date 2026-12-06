@@ -21,17 +21,17 @@ import tinytuya
 
 CONFIG_PATH = Path(os.environ.get("LEFANT_CONFIG", "~/.config/lefant/config.json")).expanduser()
 
-# Schema DP di default per robot Tuya con lidar (categoria "sd").
-# Ogni voce e' sovrascrivibile via config["dps"][nome] = id.
+# Schema DP verificato su Lefant M3 Ultra (fw v1.11.177).
+# power/status/suction/cistern confermati da `dps`; mode=4 (valori tipo "smart"),
+# clean_time=6, clean_area=7, battery=8. seek/command_trans/power_go da verificare.
 DEFAULT_DPS = {
     "power": 1,
     "power_go": 2,
-    "mode": 3,
-    "direction": 4,
+    "mode": 4,
     "status": 5,
-    "battery": 6,
-    "clean_area": 16,
-    "clean_time": 17,
+    "clean_time": 6,
+    "clean_area": 7,
+    "battery": 8,
     "suction": 9,
     "cistern": 10,
     "seek": 13,

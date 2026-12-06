@@ -106,11 +106,21 @@ lefant raw 9 strong    # invia un DP arbitrario (per sperimentare)
 lefant config          # mostra config (key mascherata)
 ```
 
-## L'M3 Ultra non è documentato: mappare i DP
+## Mappa DP verificata su M3 Ultra (fw v1.11.177)
 
-Lo schema dei datapoint del M3 Ultra non è noto alla community. Il file usa i
-default Tuya "lidar vacuum" (`power=1, power_go=2, mode=3, status=5, battery=6,
-suction=9, cistern=10, seek=13, command_trans=15, ...`).
+| DP | Signato | Valori osservati |
+|----|---------|------------------|
+| 1  | power | true/false |
+| 4  | mode | `smart`, ... |
+| 5  | status | `charging`, `standby`, ... |
+| 6  | clean_time (ultima pulizia) | minuti |
+| 7  | clean_area | m² |
+| 8  | battery | 0-100 |
+| 9  | suction | `superStrong`, ... |
+| 10 | cistern (acqua mocio) | `middle`, ... |
+| 13 | seek (beep) | bool |
+| 154 | canale raw protocollo (AA-frame, base64) | — |
+| 27,28,45,122,125,162,165,171-174 | da identificare via `monitor` | — |
 
 Per scoprire i DP reali del tuo robot:
 

@@ -6,7 +6,9 @@ import Java from "frida-java-bridge";
 (function () {
   var classes = [
     "com.thingclips.smart.sdk.bean.DeviceBean",
-    "com.tuya.smart.sdk.bean.DeviceBean"
+    "com.tuya.smart.sdk.bean.DeviceBean",
+    "com.thingclips.smart.interior.device.bean.DeviceRespBean",
+    "com.tuya.smart.interior.device.bean.DeviceRespBean"
   ];
   var seen: { [key: string]: boolean } = {};
   var pending = classes.length;
