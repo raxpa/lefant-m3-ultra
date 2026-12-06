@@ -1,52 +1,56 @@
-# Lefant — controllo locale da Mac
+# Lefant — local control from a Mac
 
-CLI Python per controllare un robot aspirapolvere Lefant (testato come target: **M3 Ultra**)
-direttamente dalla rete locale, senza passare dal cloud, usando il protocollo Tuya
-(l'app Lefant è una OEM app Tuya — il robot parla Tuya sulla porta TCP 6668).
+🇮🇹 [Versione italiana](README.it.md)
 
-I comandi vanno direttamente al robot via Wi-Fi. Il cloud serve **una sola volta**,
-per ottenere la `local_key`.
+Python CLI to control a Lefant robot vacuum (tested target: **M3 Ultra**)
+directly over the local network — no cloud in the loop — using the Tuya
+protocol (the Lefant app is a Tuya OEM app; the robot speaks Tuya on TCP
+port 6668).
 
-## Requisiti
+Commands go straight to the robot over Wi-Fi. The cloud is needed **only
+once**, to obtain the `local_key`.
+
+## Requirements
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Alias comodo: `alias lefant="python3 ~/Documents/GitHub/Lefant/lefant.py"`
+Handy alias: `alias lefant="python3 ~/Documents/GitHub/Lefant/lefant.py"`
 
-## Passo 1 — trova il robot in rete
+## Step 1 — find the robot on the network
 
 ```bash
 python3 lefant.py scan
 ```
 
-Mostra `device_id` (gwId), IP e versione protocollo Tuya di tutti i dispositivi
-Tuya sulla LAN. **Non serve la local key.**
+Shows `device_id` (gwId), IP and Tuya protocol version of every Tuya
+device on the LAN. **No local key needed.**
 
-## Passo 2 — ottieni la local key
+## Step 2 — get the local key
 
-Il robot è abbinato all'app Lefant: la key non è accessibile da un normale progetto
-Tuya IoT e l'app Lefant **non espone** uno scanner QR per "Link App Account".
-Il metodo usato qui — **verificato su M3 Ultra** — estrae la key dall'app
-stessa senza disaccoppiare il robot.
+The robot is bound to the Lefant app: the key is not reachable through a
+regular Tuya IoT project, and the Lefant app does **not** expose a QR
+scanner for "Link App Account". The method used here — **verified on the
+M3 Ultra** — extracts the key from the app itself without unbinding the
+robot.
 
-### Estrazione dall'app Lefant via emulatore Android + Frida — passo passo
+### Extracting from the Lefant app via Android emulator + Frida, step by step
 
-Il robot **resta abbinato all'app Lefant**: installiamo la stessa app in un
-emulatore Android sul Mac, facciamo login con il nostro account e leggiamo
-la key dalla memoria dell'app con Frida. Guida completa anche in
+The robot **stays bound to the Lefant app**: we install the same app in an
+Android emulator on the Mac, log in with our account, and read the key
+from the app's memory with Frida. Full walkthrough also in
 [`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md).
 
-**1. Toolchain** (serve solo `sdkmanager`, non Android Studio):
+**1. Toolchain** (only `sdkmanager` needed, not Android Studio):
 
 ```bash
 brew install --cask android-commandlinetools
 brew install openjdk
 ```
 
-**2. SDK locale dentro il progetto** (~2 GB, gitignored):
+**2. Local SDK inside the project** (~2 GB, gitignored):
 
 ```bash
 mkdir -p android/sdk/cmdline-tools
@@ -60,172 +64,170 @@ export ANDROID_SDK_ROOT="$PWD/android/sdk"
     "platforms;android-34"
 ```
 
-- `google_apis` e **non** `playstore`: serve `adb root`, impossibile sulle
-  immagini Play Store.
-- `arm64-v8a` = nativo su Apple Silicon; su Mac Intel usa `x86_64`.
+- `google_apis`, **not** `playstore`: `adb root` is required, impossible
+  on Play Store images.
+- `arm64-v8a` = native on Apple Silicon; on Intel Macs use `x86_64`.
 
-**3. Crea e avvia l'emulatore:**
+**3. Create and boot the emulator:**
 
 ```bash
 "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager" \
     create avd -n lefant -d "pixel_6" \
     -k "system-images;android-34;google_apis;arm64-v8a"
 
-./tools/emulator.sh &                 # finestra Android si apre
+./tools/emulator.sh &                 # the Android window opens
 android/sdk/platform-tools/adb wait-for-device
 android/sdk/platform-tools/adb root   # userdebug → ok
 ```
 
-**4. Installa l'app ufficiale.** L'APK si scarica dalla fonte ufficiale
-(il QR nel manuale del robot porta a `mobile.useerobot.com`; in alternativa
-una copia dell'app già installata sul telefono via `adb pull` del suo APK
-da un dispositivo Android reale):
+**4. Install the official app.** The APK comes from the official source
+(the QR in the robot's manual points to `mobile.useerobot.com`;
+alternatively pull the APK of the app already installed on a real Android
+phone via `adb pull`):
 
 ```bash
 android/sdk/platform-tools/adb install lefant.apk
 ```
 
-**5. Nell'emulatore**: apri Lefant → **login con lo stesso account**
-dell'iPhone → apri la pagina del robot (serve che i dati del device siano
-in memoria).
+**5. Inside the emulator**: open Lefant → **log in with the same account**
+as your phone → open the robot page (device data must be loaded in
+memory).
 
-**6. Estrai la key:**
+**6. Extract the key:**
 
 ```bash
 python3 lefant.py extract
 ```
 
-L'estrattore installa e avvia `frida-server` sull'emulatore, attacca l'app
-(`com.yunshi.robotlife`), enumera i bean device in memoria
-(`DeviceBean`/`DeviceRespBean`) e salva `device_id` + `local_key` + IP in
-`~/.config/lefant/config.json`. Fatto: `python3 lefant.py status` parla
-subito col robot.
+The extractor installs and starts `frida-server` on the emulator, attaches
+the app (`com.yunshi.robotlife`), enumerates the device beans in memory
+(`DeviceBean`/`DeviceRespBean`) and saves `device_id` + `local_key` + IP
+into `~/.config/lefant/config.json`. Done: `python3 lefant.py status`
+talks to the robot right away.
 
-Problemi noti e soluzioni (app congelata dopo detach, timeout di
-`script.load`, ecc.): vedi
+Known issues and fixes (app frozen after dirty detach, `script.load`
+timeouts, etc.): see
 [`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md) §5.
 
-**7. (Bonus) Sniffare nuovi comandi dell'app.** Con l'app aperta
-nell'emulatore:
+**7. (Bonus) Sniff new app commands.** With the app open in the emulator:
 
 ```bash
-python3 tools/sniff_dps.py          # aggancia publishDps/sendCommand
-# poi premi un pulsante nell'app → stampa il payload DP esatto
+python3 tools/sniff_dps.py          # hooks publishDps/sendCommand
+# then press a button in the app → prints the exact DP payload
 ```
 
-È così che abbiamo scoperto la selezione stanze (frame `0x14` su dp15) e i
-comandi stazione (dp158): i payload catturati si replicano identici in LAN
-con `lefant raw <dp> <valore>`. Per i comandi osservabili in chiaro basta
-invece `lefant monitor --all` in un terminale mentre premi i pulsanti
-nell'app.
+That's how room selection (`0x14` frame on dp15) and the station commands
+(dp158) were discovered: captured payloads replay identically over LAN
+with `lefant raw <dp> <value>`. For commands that are visible in the open,
+`lefant monitor --all` in a terminal while pressing buttons in the app is
+enough.
 
-Ispirato a [hectorzin/Lefant-Home-Assistant-LocalTuya](https://github.com/hectorzin/Lefant-Home-Assistant-LocalTuya)
-(validato su M210 Pro Omni; M3 Ultra non è nella lista testata ma il meccanismo
-è generico sui `DeviceBean`).
+Inspired by [hectorzin/Lefant-Home-Assistant-LocalTuya](https://github.com/hectorzin/Lefant-Home-Assistant-LocalTuya)
+(validated on M210 Pro Omni; the M3 Ultra is not in the tested list but the
+`DeviceBean` mechanism is generic).
 
-### Config manuale
+### Manual config
 
-Se hai già i dati da un'altra fonte:
+If you already have the data from another source:
 
 ```bash
 python3 lefant.py config --set device_id=XXX local_key=YYY ip=192.168.1.ZZ version=3.5
 ```
 
-## Uso
+## Usage
 
 ```bash
-lefant status          # stato, batteria, DP noti
-lefant dps             # dump JSON completo dei datapoint
-lefant monitor [--all] # watch dei DP in tempo reale (--all = anche riscritture)
-lefant start           # avvia pulizia (dp1+dp2)
-lefant pause / stop    # pausa (dp2=false)
-lefant dock            # ritorno alla base (dp3=true)
-lefant mode fastmapping         # mappatura rapida
-lefant fan strong      # aspirazione: closed|gentle|normal|strong|superStrong
-lefant water middle    # acqua: closed|low|middle|high
-lefant locate          # il robot suona (dp13)
-lefant clean-rooms cucina            # pulizia stanza (o id numerici)
-lefant clean-rooms soggiorno camera  # più stanze
-lefant clean-rooms cucina --passes 2 # stessa stanza, 2 passate
-lefant station empty   # svuota contenitore (dp158 sub=01)
-lefant station wash    # lava mop (dp158 sub=02)
-lefant station stop    # interrompi task stazione (dp158 sub=05)
-lefant raw 9 strong    # invia un DP arbitrario (per sperimentare)
-lefant config          # mostra config (key mascherata)
+lefant status          # state, battery, known DPs
+lefant dps             # full JSON dump of all datapoints
+lefant monitor [--all] # live DP watch (--all = also value rewrites)
+lefant start           # start cleaning (dp1+dp2)
+lefant pause / stop    # pause (dp2=false)
+lefant dock            # return to base (dp3=true)
+lefant mode fastmapping         # quick mapping run
+lefant fan strong      # suction: closed|gentle|normal|strong|superStrong
+lefant water middle    # water: closed|low|middle|high
+lefant locate          # robot beeps (dp13)
+lefant clean-rooms cucina            # room cleaning (names or numeric ids)
+lefant clean-rooms soggiorno camera  # multiple rooms
+lefant clean-rooms cucina --passes 2 # same room, 2 passes
+lefant station empty   # empty dust bin (dp158 sub=01)
+lefant station wash    # wash mops (dp158 sub=02)
+lefant station stop    # stop station task (dp158 sub=05)
+lefant raw 9 strong    # send an arbitrary DP (for experimenting)
+lefant config          # show config (key masked)
 ```
 
-## Mappa DP verificata su M3 Ultra (fw v1.11.177)
+## Verified DP map — M3 Ultra (fw v1.11.177)
 
-| DP | Significato | Note |
-|----|-------------|------|
+| DP | Meaning | Notes |
+|----|---------|-------|
 | 1  | switch_go | rw bool — start: `1=true; 2=true` |
-| 2  | pause/resume (power_go) | wo — `false`=pausa, `true`=ripresa |
-| 3  | switch_charge (dock) | wo — `true`=torna alla base |
+| 2  | pause/resume (power_go) | wo — `false`=pause, `true`=resume |
+| 3  | switch_charge (dock) | wo — `true`=return to dock |
 | 4  | mode | rw enum: smart, zone, pose, fastmapping, CleanModeSectorbased, chargego |
 | 5  | status | ro enum: standby, smart, paused, goto_charge, charging, wash_mop, drying, dust_collection, relocating, fastmaping... |
-| 6  | clean_time | ro minuti ultima/corrente pulizia |
+| 6  | clean_time | ro minutes of last/current clean |
 | 7  | clean_area | ro m² |
 | 8  | battery | ro % |
 | 9  | suction | rw enum: closed, gentle, normal, strong, superStrong |
-| 10 | cistern (acqua) | rw enum: closed, low, middle, high |
-| 13 | seek? | da confermare (beep) |
-| 15 | command_trans | selezione stanze: frame `0x14` (catturato via Frida) |
-| 101-103, 120, 150-160 | canali AA-frame | comandi/report protocollo laser |
-| 150 | personalized_cleaning | report lista stanze; nomi stanza su dp183 |
-| 158 | comandi stazione | `AA 00 02 00 <sub> <ck>`: 01=svuota, 02=lava mop, 05=stop |
-| 182 | dati mappa | binario, non-AA |
+| 10 | cistern (water) | rw enum: closed, low, middle, high |
+| 13 | seek? | unconfirmed (beep) |
+| 15 | command_trans | room selection: `0x14` frame (Frida-captured) |
+| 101-103, 120, 150-160 | AA-frame channels | laser-protocol command/report channels |
+| 150 | personalized_cleaning | room-list reports; room names on dp183 |
+| 158 | station commands | `AA 00 02 00 <sub> <ck>`: 01=empty, 02=wash, 05=stop |
+| 182 | map data | binary, non-AA |
 | 125 | is_charging | ro bool |
-| 27, 45, 110, 122, 162, 165, 171-174 | da identificare | |
+| 27, 45, 110, 122, 162, 165, 171-174 | unidentified | |
 
-Documentazione completa e pubblicabile della mappa DP:
+Full publishable DP-map documentation:
 [`docs/lefant-m3-ultra-dps.md`](docs/lefant-m3-ultra-dps.md).
-Come è stata ottenuta (metodo replicabile su altri robot Tuya OEM):
+How it was obtained (method reproducible on other Tuya OEM robots):
 [`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md).
 
-Schema di riferimento (famiglia M210 Pro Omni): `docs/dp_schema_m210_pro_omni.json`.
+Reference schema (M210 Pro Omni family): `docs/dp_schema_m210_pro_omni.json`.
 
-Per scoprire i DP reali del tuo robot:
+To discover the real DPs of your own robot:
 
-1. `lefant dps` — vedi quali DP esistono davvero.
-2. `lefant monitor` in un terminale, poi premi un comando nell'app Lefant
-   (start, pausa, cambio aspirazione...) e osserva quali DP cambiano.
-3. Se un comando usa un DP diverso dai default, correggilo:
+1. `lefant dps` — see which DPs actually exist.
+2. `lefant monitor` in a terminal, then press a command in the Lefant app
+   (start, pause, suction change...) and watch which DPs change.
+3. If a command uses a different DP than the defaults, fix it:
 
    ```bash
    lefant config --set dps.suction=104
    ```
 
-4. `lefant raw <dp> <valore>` per inviare comandi di test.
+4. `lefant raw <dp> <value>` to send test commands.
 
-Gli id delle stanze sono specifici della mappa: il mapping `id → nome` viene
-riportato su **dp183** a ogni salvataggio della mappa (osservalo con
-`lefant monitor --all` mentre rinomini una stanza nell'app). La selezione
-usa il frame `AA len 14 <passate> <n_stanze> <id...> <cksum>` su **dp15**,
-preceduto da `dp2=true` + `dp1=false` e seguito da `dp4=CleanModeSectorbased`
-— la stessa sequenza che `clean-rooms` invia automaticamente.
+Room ids are map-specific: the `id → name` mapping is reported on **dp183**
+at every map save (watch it with `lefant monitor --all` while renaming a
+room in the app). Selection uses the frame
+`AA len 14 <passes> <n_rooms> <ids...> <cksum>` on **dp15**, preceded by
+`dp2=true` + `dp1=false` and followed by `dp4=CleanModeSectorbased` — the
+same sequence `clean-rooms` sends automatically.
 
 ## Home Assistant
 
-Integrazione verificata su HAOS via **shell_command** — guida completa in
-[`docs/home-assistant.md`](docs/home-assistant.md), esempio di config in
+Verified on HAOS via **shell_command** — full guide in
+[`docs/home-assistant.md`](docs/home-assistant.md), config example in
 [`homeassistant/lefant.yaml`](homeassistant/lefant.yaml).
 
-Copi `lefant.py` + `config.json` + il pacchetto `tinytuya` vendored in
-`/config/lefant/` e ogni comando CLI diventa un'azione HA
-(`shell_command.lefant_*`), più sensori batteria/stato via `command_line`.
+Copy `lefant.py` + `config.json` + the vendored `tinytuya` package into
+`/config/lefant/` and every CLI command becomes an HA action
+(`shell_command.lefant_*`), plus battery/state sensors via `command_line`.
 
-Scelta voluta rispetto alle integrazioni Tuya generiche: l'app Lefant
-resta pienamente funzionante e i comandi della stazione (svuota
-contenitore, lava mop) funzionano — non sono coperti dai profili
-standard.
+A deliberate choice over generic Tuya integrations: the Lefant app stays
+fully functional and the station commands (empty dust bin, wash mops)
+work — they are not covered by standard profiles.
 
-## Note e limiti
+## Notes and limits
 
-- Solo Wi-Fi 2.4 GHz in fase di pairing; il controllo LAN funziona su qualunque rete.
-- Un solo "canale" locale alla volta: se l'app Lefant è connessa al robot in
-  locale, alcuni comandi CLI potrebbero richiedere un retry.
-- La local key cambia a ogni re-pairing del robot.
-- `config.json` e `devices.json` sono git-ignorati: contengono la key.
+- 2.4 GHz Wi-Fi only during pairing; LAN control works on any network.
+- Only one local "channel" at a time: if the Lefant app is locally
+  connected to the robot, some CLI commands may need a retry.
+- The local key changes on every re-pairing of the robot.
+- `config.json` and `devices.json` are git-ignored: they contain the key.
 
 ## Security and privacy
 
