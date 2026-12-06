@@ -1,5 +1,7 @@
 # How the Lefant M3 Ultra was reverse-engineered (method)
 
+🇮🇹 [Versione italiana](reverse-engineering-method.it.md)
+
 Reproducible methodology used to obtain local control of a Tuya OEM robot
 vacuum **without unbinding it from the vendor app**. Works for other Lefant
 models and other Tuya OEM apps. No personal data required beyond your own

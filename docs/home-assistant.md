@@ -1,5 +1,7 @@
 # Home Assistant integration — Lefant M3 Ultra
 
+🇮🇹 [Versione italiana](home-assistant.it.md)
+
 The integration uses **`shell_command`** calling `lefant.py` — a fully
 local path chosen over generic Tuya integrations for two reasons:
 

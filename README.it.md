@@ -229,16 +229,16 @@ standard.
 - La local key cambia a ogni re-pairing del robot.
 - `config.json` e `devices.json` sono git-ignorati: contengono la key.
 
-## Security and privacy
+## Sicurezza e privacy
 
-- Local Keys authenticate local device communication. Keep them private.
-- Never publish `devices.json` or commit Local Keys.
-- Avoid publishing private Device IDs unnecessarily.
-- This project only targets an Android environment controlled by the user.
-- You sign in to Lefant manually; the project does not collect or transmit credentials.
+- Le Local Key autenticano la comunicazione locale col dispositivo. Tienile private.
+- Non pubblicare mai `devices.json` né committare le Local Key.
+- Evita di pubblicare i Device ID privati senza necessità.
+- Il progetto opera solo su un ambiente Android controllato dall'utente.
+- Il login a Lefant lo fai tu manualmente; il progetto non raccoglie né trasmette credenziali.
 
-## Legal and disclaimer
+## Note legali e disclaimer
 
-This is an unofficial community project. It is not affiliated with Lefant, Tuya, ThingClips, or Home Assistant. Lefant, Tuya, ThingClips, and Home Assistant are trademarks of their respective owners.
+Questo è un progetto community non ufficiale. Non è affiliato a Lefant, Tuya, ThingClips o Home Assistant. Lefant, Tuya, ThingClips e Home Assistant sono marchi dei rispettivi proprietari.
 
-The project is intended for interoperability with devices owned by the user. No Lefant APKs, `frida-server` binaries, or other proprietary binaries are distributed.
+Il progetto è pensato per l'interoperabilità con dispositivi di proprietà dell'utente. Non vengono distribuiti APK Lefant, binari `frida-server` o altri binari proprietari.
