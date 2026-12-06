@@ -176,14 +176,9 @@ def build_agent(path: Path | None = None) -> str:
         raise ToolError(f"Compilazione agent fallita: {exc}\n{detail}") from exc
 
 
-def extract(pid: int, timeout: float, probe: bool = False, probe_instances: bool = False) -> list[dict]:
+def extract(pid: int, timeout: float) -> list[dict]:
     frida = frida_module()
-    agent = None
-    if probe:
-        agent = TOOLS_DIR / "probe_classes.ts"
-    elif probe_instances:
-        agent = TOOLS_DIR / "probe_instances.ts"
-    bundle = build_agent(agent)
+    bundle = build_agent()
     device = frida.get_usb_device(timeout=10000)
     session = device.attach(pid)
     script = session.create_script(bundle)
@@ -196,13 +191,6 @@ def extract(pid: int, timeout: float, probe: bool = False, probe_instances: bool
             payload = msg.get("payload", {})
             if payload.get("type") == "device" and payload.get("device_id"):
                 records[payload["device_id"]] = payload
-            elif payload.get("type") == "classes":
-                for cls in payload.get("classes", []):
-                    print(f"  classe: {cls}")
-            elif payload.get("type") == "instance":
-                print(f"  {payload.get('cls')}: {json.dumps(payload.get('fields', {}), ensure_ascii=False)}")
-            elif payload.get("type") == "info":
-                print(f"  {payload.get('cls')}: {payload.get('hits')} istanze")
             elif payload.get("type") == "error":
                 errors.append(str(payload.get("error")))
                 done.set()
@@ -286,8 +274,6 @@ def main() -> int:
     p.add_argument("--serial", help="seriale emulatore/dispositivo adb")
     p.add_argument("--frida-server", help="binario frida-server locale (altrimenti scaricato)")
     p.add_argument("--timeout", type=float, default=30)
-    p.add_argument("--probe", action="store_true", help="elenca le classi 'device bean' caricate")
-    p.add_argument("--probe-instances", action="store_true", help="dumpa istanze bean e getter")
     p.add_argument("--show-key", action="store_true", help="mostra la local key in chiaro")
     p.add_argument("--no-save", action="store_true", help="non scrivere il config")
     args = p.parse_args()
@@ -299,9 +285,7 @@ def main() -> int:
         pid = check_app(adb, serial)
         print(f"{PACKAGE} in esecuzione (pid {pid})")
         ensure_frida_server(adb, serial, args.frida_server)
-        records = extract(pid, args.timeout, probe=args.probe, probe_instances=args.probe_instances)
-        if args.probe or args.probe_instances:
-            return 0
+        records = extract(pid, args.timeout)
         if not records:
             raise ToolError(
                 "Nessun DeviceBean trovato. Nell'app Lefant apri la schermata con la lista "

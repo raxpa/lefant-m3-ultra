@@ -226,3 +226,17 @@ standard.
   locale, alcuni comandi CLI potrebbero richiedere un retry.
 - La local key cambia a ogni re-pairing del robot.
 - `config.json` e `devices.json` sono git-ignorati: contengono la key.
+
+## Security and privacy
+
+- Local Keys authenticate local device communication. Keep them private.
+- Never publish `devices.json` or commit Local Keys.
+- Avoid publishing private Device IDs unnecessarily.
+- This project only targets an Android environment controlled by the user.
+- You sign in to Lefant manually; the project does not collect or transmit credentials.
+
+## Legal and disclaimer
+
+This is an unofficial community project. It is not affiliated with Lefant, Tuya, ThingClips, or Home Assistant. Lefant, Tuya, ThingClips, and Home Assistant are trademarks of their respective owners.
+
+The project is intended for interoperability with devices owned by the user. No Lefant APKs, `frida-server` binaries, or other proprietary binaries are distributed.
