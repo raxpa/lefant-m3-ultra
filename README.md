@@ -137,7 +137,7 @@ Inspired by [hectorzin/Lefant-Home-Assistant-LocalTuya](https://github.com/hecto
 If you already have the data from another source:
 
 ```bash
-python3 lefant.py config --set device_id=XXX local_key=YYY ip=192.168.1.ZZ version=3.5
+python3 lefant.py config --set device_id=XXX local_key=YYY ip=192.168.1.ZZ version=3.3
 ```
 
 ## Usage

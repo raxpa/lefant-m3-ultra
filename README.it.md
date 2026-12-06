@@ -44,7 +44,7 @@ stessa senza disaccoppiare il robot.
 Il robot **resta abbinato all'app Lefant**: installiamo la stessa app in un
 emulatore Android sul Mac, facciamo login con il nostro account e leggiamo
 la key dalla memoria dell'app con Frida. Guida completa anche in
-[`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md).
+[`docs/reverse-engineering-method.it.md`](docs/reverse-engineering-method.it.md).
 
 **1. Toolchain** (serve solo `sdkmanager`, non Android Studio):
 
@@ -93,7 +93,7 @@ android/sdk/platform-tools/adb install lefant.apk
 ```
 
 **5. Nell'emulatore**: apri Lefant → **login con lo stesso account**
-dell'iPhone → apri la pagina del robot (serve che i dati del device siano
+del telefono → apri la pagina del robot (serve che i dati del device siano
 in memoria).
 
 **6. Estrai la key:**
@@ -110,7 +110,7 @@ subito col robot.
 
 Problemi noti e soluzioni (app congelata dopo detach, timeout di
 `script.load`, ecc.): vedi
-[`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md) §5.
+[`docs/reverse-engineering-method.it.md`](docs/reverse-engineering-method.it.md) §5.
 
 **7. (Bonus) Sniffare nuovi comandi dell'app.** Con l'app aperta
 nell'emulatore:
@@ -135,7 +135,7 @@ Ispirato a [hectorzin/Lefant-Home-Assistant-LocalTuya](https://github.com/hector
 Se hai già i dati da un'altra fonte:
 
 ```bash
-python3 lefant.py config --set device_id=XXX local_key=YYY ip=192.168.1.ZZ version=3.5
+python3 lefant.py config --set device_id=XXX local_key=YYY ip=192.168.1.ZZ version=3.3
 ```
 
 ## Uso
@@ -185,9 +185,9 @@ lefant config          # mostra config (key mascherata)
 | 27, 45, 110, 122, 162, 165, 171-174 | da identificare | |
 
 Documentazione completa e pubblicabile della mappa DP:
-[`docs/lefant-m3-ultra-dps.md`](docs/lefant-m3-ultra-dps.md).
+[`docs/lefant-m3-ultra-dps.it.md`](docs/lefant-m3-ultra-dps.it.md).
 Come è stata ottenuta (metodo replicabile su altri robot Tuya OEM):
-[`docs/reverse-engineering-method.md`](docs/reverse-engineering-method.md).
+[`docs/reverse-engineering-method.it.md`](docs/reverse-engineering-method.it.md).
 
 Schema di riferimento (famiglia M210 Pro Omni): `docs/dp_schema_m210_pro_omni.json`.
 
@@ -214,7 +214,7 @@ preceduto da `dp2=true` + `dp1=false` e seguito da `dp4=CleanModeSectorbased`
 ## Home Assistant
 
 Integrazione verificata su HAOS via **shell_command** — guida completa in
-[`docs/home-assistant.md`](docs/home-assistant.md), esempio di config in
+[`docs/home-assistant.it.md`](docs/home-assistant.it.md), esempio di config in
 [`homeassistant/lefant.yaml`](homeassistant/lefant.yaml).
 
 Copi `lefant.py` + `config.json` + il pacchetto `tinytuya` vendored in
