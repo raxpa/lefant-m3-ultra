@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Segreti locali: device id / local key / IP del robot
+config.json
+devices.json
+lefant.local.json
+
+# Frida server binari scaricati per l'emulatore
+tools/frida-server*

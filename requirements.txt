@@ -1,0 +1,3 @@
+tinytuya>=1.15
+# Necessario solo per `lefant.py extract` (emulatore Android + Frida)
+frida>=16.0
