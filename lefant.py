@@ -24,8 +24,9 @@ CONFIG_PATH = Path(os.environ.get("LEFANT_CONFIG", "~/.config/lefant/config.json
 # Schema DP verificato su Lefant M3 Ultra (fw v1.11.177):
 # start=dp1+dp2 true, pause=dp2 false, dock=dp3 true, mode=dp4,
 # status=dp5 (ro), clean_time=6, clean_area=7, battery=8, suction=9,
-# cistern=10, is_charging=125, seek=27(?), canali AA-frame: 15,101-103,
-# 120,150-160. Vedi docs/dp_schema_m210_pro_omni.json per i nomi Tuya.
+# cistern=10, is_charging=125, seek=13/27(?), canali AA-frame: 15,101-103,
+# 120,150-160. Selezione stanze: frame 0x14 su dp15 (catturato via Frida).
+# Stazione: frame "AA 00 02 00 <sub> <ck>" su dp158 (01=svuota, 02=lava, 05=stop).
 DEFAULT_DPS = {
     "power": 1,
     "power_go": 2,
@@ -38,10 +39,22 @@ DEFAULT_DPS = {
     "suction": 9,
     "cistern": 10,
     "seek": 13,
-    "command_trans": 153,
+    "command_trans": 15,
+    "station_cmd": 158,
     "fault": 28,
     "is_charging": 125,
 }
+
+# Id stanze decodificati da dp183 sulla mappa corrente (M3 Ultra).
+ROOM_IDS = {
+    "camera": 6, "camera da letto": 6, "letto": 6,
+    "soggiorno": 8,
+    "cucina": 9,
+}
+
+# Sottocomandi stazione (dp158, frame "AA 00 02 00 <sub> <ck>").
+STATION_CMDS = {"empty": 0x01, "svuota": 0x01, "wash": 0x02, "lava": 0x02,
+                "stop": 0x05, "interrompi": 0x05}
 
 
 class CliError(RuntimeError):
@@ -216,16 +229,51 @@ def cmd_locate(args) -> int:
 
 
 def room_frame(rooms: list[int], passes: int) -> bytes:
-    """Frame 'seleziona stanze' per robot Tuya con lidar (cmd 0x14)."""
+    """Frame 'seleziona stanze' (cmd 0x14 su dp15), formato catturato dall'app."""
     body = bytes([0x14, passes, len(rooms), *rooms])
     return b"\xaa" + struct.pack(">H", len(body)) + body + bytes([sum(body) & 0xFF])
 
 
+def room_id(name: str) -> int:
+    try:
+        return int(name)
+    except ValueError:
+        key = name.lower().strip()
+        if key in ROOM_IDS:
+            return ROOM_IDS[key]
+        raise CliError(f"Stanza sconosciuta: {name!r}. Note: {sorted(set(ROOM_IDS))} o id numerico.")
+
+
 def cmd_clean_rooms(args) -> int:
     cfg = load_config()
-    frame = bytes.fromhex(args.hex) if args.hex else room_frame(args.rooms, args.passes)
+    d = connect(args, cfg)
+    if args.hex:
+        value = base64.b64encode(bytes.fromhex(args.hex)).decode()
+    else:
+        ids = [room_id(r) for r in args.rooms]
+        if not ids:
+            raise CliError("Indica almeno una stanza, es: clean-rooms cucina soggiorno")
+        value = base64.b64encode(room_frame(ids, args.passes)).decode()
+        print(f"stanze={ids} passate={args.passes} frame={value}")
+    # sequenza catturata via Frida dall'app: resume -> reset -> frame stanze -> mode
+    _send(d, {dp_id(cfg, "power_go"): True})
+    time.sleep(0.8)
+    _send(d, {dp_id(cfg, "power"): False})
+    time.sleep(0.8)
+    _send(d, {dp_id(cfg, "command_trans"): value})
+    time.sleep(0.8)
+    _send(d, {dp_id(cfg, "mode"): "CleanModeSectorbased"})
+    return 0
+
+
+def cmd_station(args) -> int:
+    cfg = load_config()
+    sub = STATION_CMDS[args.action]
+    body = bytes([0x00, sub])
+    frame = b"\xaa" + struct.pack(">H", len(body)) + body + bytes([sum(body) & 0xFF])
     value = base64.b64encode(frame).decode()
-    _send(connect(args, cfg), {dp_id(cfg, "command_trans"): value})
+    print(f"azione={args.action} frame={frame.hex()}")
+    _send(connect(args, cfg), {dp_id(cfg, "station_cmd"): value})
     return 0
 
 
@@ -328,9 +376,13 @@ def main() -> int:
     mode.add_argument("value", help="smart | zone | pose | fastmapping | CleanModeSectorbased | chargego")
     sub.add_parser("locate", help="fa suonare il robot")
     rooms = sub.add_parser("clean-rooms", help="pulizia di stanze specifiche")
-    rooms.add_argument("rooms", type=int, nargs="*", help="id stanze (da personalized_cleaning)")
-    rooms.add_argument("--passes", type=int, default=1)
+    rooms.add_argument("rooms", nargs="*",
+                       help="stanze: cucina, soggiorno, camera o id numerici")
+    rooms.add_argument("--passes", type=int, default=1, help="numero di passate per stanza")
     rooms.add_argument("--hex", help="frame raw esadecimale (alternativa a rooms)")
+    station = sub.add_parser("station", help="comandi della base di ricarica")
+    station.add_argument("action", choices=sorted(STATION_CMDS),
+                         help="empty=svuota | wash=lava mop | stop=interrompi")
     raw = sub.add_parser("raw", help="invia un DP arbitrario")
     raw.add_argument("dp", type=int)
     raw.add_argument("value", help="valore JSON (true, 5, \"smart\"...)")
@@ -344,8 +396,8 @@ def main() -> int:
             "scan": cmd_scan, "status": cmd_status, "dps": cmd_dps, "monitor": cmd_monitor,
             "start": cmd_start, "pause": cmd_pause, "stop": cmd_stop, "dock": cmd_dock,
             "fan": cmd_fan, "water": cmd_water, "mode": cmd_mode, "locate": cmd_locate,
-            "clean-rooms": cmd_clean_rooms, "raw": cmd_raw, "config": cmd_config,
-            "extract": cmd_extract,
+            "clean-rooms": cmd_clean_rooms, "station": cmd_station, "raw": cmd_raw,
+            "config": cmd_config, "extract": cmd_extract,
         }[args.cmd](args)
     except CliError as exc:
         print(f"errore: {exc}", file=sys.stderr)
