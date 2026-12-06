@@ -29,26 +29,10 @@ Tuya sulla LAN. **Non serve la local key.**
 
 Il robot è abbinato all'app Lefant: la key non è accessibile da un normale progetto
 Tuya IoT e l'app Lefant **non espone** uno scanner QR per "Link App Account".
-Tre opzioni, in ordine di convenienza:
+Il metodo usato qui — **verificato su M3 Ultra** — estrae la key dall'app
+stessa senza disaccoppiare il robot.
 
-### A. Smart Life (la più facile, ma il robot lascia l'app Lefant)
-
-1. Rimuovi il robot dall'app Lefant e abbinalo a **Smart Life** (sono dispositivi
-   Tuya: pairing identico, stesso Wi-Fi 2.4 GHz).
-2. Crea un progetto gratuito su <https://platform.tuya.com> (data center Europa),
-   poi *Cloud → Development → Devices → Link App Account* e scansiona il QR
-   con Smart Life.
-3. `python3 -m tinytuya wizard` dentro il venv: inserisci API key/secret del
-   progetto — scarica device_id + local_key + IP e li salva in `devices.json`.
-4. Alternativa senza account developer: il tool
-   [vineetchoudhary/tuya-local-key](https://github.com/vineetchoudhary/tuya-local-key)
-   (login via QR dell'app Smart Life).
-
-Attenzione: con Smart Life alcune funzioni specifiche Lefant (mappa, lavaggio mocio
-della stazione, ecc.) potrebbero non apparire. La pulizia di base funziona sempre.
-Per tornare all'app Lefant basta ri-abbinarlo (la key **cambia**: va riletta).
-
-### B. Estrazione dall'app Lefant via emulatore Android + Frida
+### Estrazione dall'app Lefant via emulatore Android + Frida
 
 Il robot **resta abbinato all'app Lefant**. L'ambiente è già pronto in
 `android/` (SDK + AVD + APK ufficiale da useerobot.com):
@@ -68,7 +52,7 @@ Ispirato a [hectorzin/Lefant-Home-Assistant-LocalTuya](https://github.com/hector
 (validato su M210 Pro Omni; M3 Ultra non è nella lista testata ma il meccanismo
 è generico sui `DeviceBean`).
 
-### C. Config manuale
+### Config manuale
 
 Se hai già i dati da un'altra fonte:
 
