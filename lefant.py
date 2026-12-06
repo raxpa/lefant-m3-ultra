@@ -21,12 +21,15 @@ import tinytuya
 
 CONFIG_PATH = Path(os.environ.get("LEFANT_CONFIG", "~/.config/lefant/config.json")).expanduser()
 
-# Schema DP verificato su Lefant M3 Ultra (fw v1.11.177).
-# power/status/suction/cistern confermati da `dps`; mode=4 (valori tipo "smart"),
-# clean_time=6, clean_area=7, battery=8. seek/command_trans/power_go da verificare.
+# Schema DP verificato su Lefant M3 Ultra (fw v1.11.177):
+# start=dp1+dp2 true, pause=dp2 false, dock=dp3 true, mode=dp4,
+# status=dp5 (ro), clean_time=6, clean_area=7, battery=8, suction=9,
+# cistern=10, is_charging=125, seek=27(?), canali AA-frame: 15,101-103,
+# 120,150-160. Vedi docs/dp_schema_m210_pro_omni.json per i nomi Tuya.
 DEFAULT_DPS = {
     "power": 1,
     "power_go": 2,
+    "switch_charge": 3,
     "mode": 4,
     "status": 5,
     "clean_time": 6,
@@ -35,8 +38,9 @@ DEFAULT_DPS = {
     "suction": 9,
     "cistern": 10,
     "seek": 13,
-    "command_trans": 15,
-    "fault": 18,
+    "command_trans": 153,
+    "fault": 28,
+    "is_charging": 125,
 }
 
 
@@ -183,7 +187,7 @@ def cmd_stop(args) -> int:
 
 def cmd_dock(args) -> int:
     cfg = load_config()
-    _send(connect(args, cfg), {dp_id(cfg, "mode"): args.mode_value})
+    _send(connect(args, cfg), {dp_id(cfg, "switch_charge"): True})
     return 0
 
 
@@ -196,6 +200,12 @@ def cmd_fan(args) -> int:
 def cmd_water(args) -> int:
     cfg = load_config()
     _send(connect(args, cfg), {dp_id(cfg, "cistern"): args.level})
+    return 0
+
+
+def cmd_mode(args) -> int:
+    cfg = load_config()
+    _send(connect(args, cfg), {dp_id(cfg, "mode"): args.value})
     return 0
 
 
@@ -245,8 +255,11 @@ def cmd_monitor(args) -> int:
                 payload = None
             if isinstance(payload, dict) and "dps" in payload:
                 now = payload["dps"]
-                diff = {k: v for k, v in now.items() if last.get(k) != v}
-                last.update(now)
+                if args.all:
+                    diff = now
+                else:
+                    diff = {k: v for k, v in now.items() if last.get(k) != v}
+                    last.update(now)
                 print(f"{time.strftime('%H:%M:%S')}  {json.dumps(diff)}")
             else:
                 try:
@@ -301,16 +314,18 @@ def main() -> int:
     sub.add_parser("scan", help="trova dispositivi Tuya in LAN (non serve la key)")
     sub.add_parser("status", help="stato riassuntivo del robot")
     sub.add_parser("dps", help="dump JSON di tutti i DP")
-    sub.add_parser("monitor", help="osserva i cambiamenti dei DP in tempo reale")
+    mon = sub.add_parser("monitor", help="osserva i cambiamenti dei DP in tempo reale")
+    mon.add_argument("--all", action="store_true", help="stampa tutti i pacchetti, non solo i cambiamenti")
     sub.add_parser("start", help="avvia pulizia")
     sub.add_parser("pause", help="pausa")
     sub.add_parser("stop", help="ferma")
-    dock = sub.add_parser("dock", help="torna alla base")
-    dock.add_argument("--mode-value", default="chargego", help="valore del DP mode (default: chargego)")
+    sub.add_parser("dock", help="torna alla base")
     fan = sub.add_parser("fan", help="potenza aspirazione")
-    fan.add_argument("level", help="es. quiet, normal, strong, max")
+    fan.add_argument("level", help="closed | gentle | normal | strong | superStrong")
     water = sub.add_parser("water", help="livello acqua mocio")
-    water.add_argument("level", help="es. low, middle, high")
+    water.add_argument("level", help="closed | low | middle | high")
+    mode = sub.add_parser("mode", help="imposta modalità di lavoro")
+    mode.add_argument("value", help="smart | zone | pose | fastmapping | CleanModeSectorbased | chargego")
     sub.add_parser("locate", help="fa suonare il robot")
     rooms = sub.add_parser("clean-rooms", help="pulizia di stanze specifiche")
     rooms.add_argument("rooms", type=int, nargs="*", help="id stanze (da personalized_cleaning)")
@@ -328,7 +343,7 @@ def main() -> int:
         return {
             "scan": cmd_scan, "status": cmd_status, "dps": cmd_dps, "monitor": cmd_monitor,
             "start": cmd_start, "pause": cmd_pause, "stop": cmd_stop, "dock": cmd_dock,
-            "fan": cmd_fan, "water": cmd_water, "locate": cmd_locate,
+            "fan": cmd_fan, "water": cmd_water, "mode": cmd_mode, "locate": cmd_locate,
             "clean-rooms": cmd_clean_rooms, "raw": cmd_raw, "config": cmd_config,
             "extract": cmd_extract,
         }[args.cmd](args)

@@ -94,33 +94,41 @@ python3 lefant.py config --set device_id=XXX local_key=YYY ip=192.168.1.ZZ versi
 ```bash
 lefant status          # stato, batteria, DP noti
 lefant dps             # dump JSON completo dei datapoint
-lefant monitor         # watch dei DP in tempo reale (apri l'app e guarda cosa cambia)
-lefant start           # avvia pulizia
-lefant pause / stop    # pausa
-lefant dock            # ritorno alla base
-lefant locate          # il robot suona
-lefant fan strong      # aspirazione (quiet/normal/strong/max — dipende dal modello)
-lefant water middle    # livello acqua mocio
-lefant clean-rooms 5 7 --passes 2   # pulizia stanze 5 e 7, due passaggi
+lefant monitor [--all] # watch dei DP in tempo reale (--all = anche riscritture)
+lefant start           # avvia pulizia (dp1+dp2)
+lefant pause / stop    # pausa (dp2=false)
+lefant dock            # ritorno alla base (dp3=true)
+lefant mode fastmapping         # mappatura rapida
+lefant mode CleanModeSectorbased # pulizia a settori
+lefant fan strong      # aspirazione: closed|gentle|normal|strong|superStrong
+lefant water middle    # acqua: closed|low|middle|high
+lefant locate          # il robot suona (dp13)
 lefant raw 9 strong    # invia un DP arbitrario (per sperimentare)
 lefant config          # mostra config (key mascherata)
 ```
 
 ## Mappa DP verificata su M3 Ultra (fw v1.11.177)
 
-| DP | Signato | Valori osservati |
-|----|---------|------------------|
-| 1  | power | true/false |
-| 4  | mode | `smart`, ... |
-| 5  | status | `charging`, `standby`, ... |
-| 6  | clean_time (ultima pulizia) | minuti |
-| 7  | clean_area | m² |
-| 8  | battery | 0-100 |
-| 9  | suction | `superStrong`, ... |
-| 10 | cistern (acqua mocio) | `middle`, ... |
-| 13 | seek (beep) | bool |
-| 154 | canale raw protocollo (AA-frame, base64) | — |
-| 27,28,45,122,125,162,165,171-174 | da identificare via `monitor` | — |
+| DP | Significato | Note |
+|----|-------------|------|
+| 1  | switch_go | rw bool — start: `1=true; 2=true` |
+| 2  | pause/resume (power_go) | wo — `false`=pausa, `true`=ripresa |
+| 3  | switch_charge (dock) | wo — `true`=torna alla base |
+| 4  | mode | rw enum: smart, zone, pose, fastmapping, CleanModeSectorbased, chargego |
+| 5  | status | ro enum: standby, smart, paused, goto_charge, charging, wash_mop, drying, dust_collection, relocating, fastmaping... |
+| 6  | clean_time | ro minuti ultima/corrente pulizia |
+| 7  | clean_area | ro m² |
+| 8  | battery | ro % |
+| 9  | suction | rw enum: closed, gentle, normal, strong, superStrong |
+| 10 | cistern (acqua) | rw enum: closed, low, middle, high |
+| 13 | seek? | da confermare (beep) |
+| 15, 101-103, 120, 150-160 | canali AA-frame | comandi/report protocollo laser |
+| 150 | personalized_cleaning | id stanze osservati: 4-9; nomi su dp183 |
+| 182 | dati mappa | binario, non-AA |
+| 125 | is_charging | ro bool |
+| 27, 45, 122, 162, 165, 171-174 | da identificare | |
+
+Schema di riferimento (famiglia M210 Pro Omni): `docs/dp_schema_m210_pro_omni.json`.
 
 Per scoprire i DP reali del tuo robot:
 
