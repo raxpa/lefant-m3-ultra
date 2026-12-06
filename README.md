@@ -164,17 +164,18 @@ preceduto da `dp2=true` + `dp1=false` e seguito da `dp4=CleanModeSectorbased`
 
 ## Home Assistant
 
-Integrazione verificata su HAOS — guida completa in
+Integrazione verificata su HAOS via **shell_command** — guida completa in
 [`docs/home-assistant.md`](docs/home-assistant.md), esempio di config in
 [`homeassistant/lefant.yaml`](homeassistant/lefant.yaml).
 
-- **shell_command (funziona oggi, niente HACS)**: copi `lefant.py` +
-  `config.json` + il pacchetto `tinytuya` vendored in `/config/lefant/` e
-  ogni comando CLI diventa un'azione HA (`shell_command.lefant_*`), più
-  sensori batteria/stato via `command_line`.
-- **tuya-local**: entità `vacuum` nativa quando esisterà un config per il
-  modello — la nostra mappa DP verificata è stata preparata per essere
-  contribuita upstream.
+Copi `lefant.py` + `config.json` + il pacchetto `tinytuya` vendored in
+`/config/lefant/` e ogni comando CLI diventa un'azione HA
+(`shell_command.lefant_*`), più sensori batteria/stato via `command_line`.
+
+Scelta voluta rispetto alle integrazioni Tuya generiche: l'app Lefant
+resta pienamente funzionante e i comandi della stazione (svuota
+contenitore, lava mop) funzionano — non sono coperti dai profili
+standard.
 
 ## Note e limiti
 

@@ -1,10 +1,15 @@
 # Home Assistant integration — Lefant M3 Ultra
 
-Two integration levels. **A** works today with zero dependencies;
-**B** is the "proper" path for a native `vacuum` entity (work in progress
-with the tuya-local community — see `docs/lefant-m3-ultra-dps.md`).
+The integration uses **`shell_command`** calling `lefant.py` — a fully
+local path chosen over generic Tuya integrations for two reasons:
 
-## A. `shell_command` (works today, no HACS)
+1. **The official Lefant app keeps working** — map, room names, firmware
+   updates and cloud features stay intact while HA controls the robot.
+2. **Full feature coverage** — station commands (empty dust bin, wash
+   mops) are custom AA-frames that generic Tuya integrations do not
+   model; our CLI sends the exact frames the native app sends.
+
+## `shell_command` (no HACS needed)
 
 Runs `lefant.py` inside the Home Assistant container — every CLI command
 becomes an HA action.
@@ -135,15 +140,6 @@ In automations just call e.g. `shell_command.lefant_clean_soggiorno`.
 
 `/config/lefant/config.json` contains the **local_key** — keep it out of
 git and out of HA backups shared publicly.
-
-## B. `tuya-local` (native vacuum entity)
-
-Not released yet — no device config exists for this model. The verified
-DP map (`docs/lefant-m3-ultra-dps.md`) contains everything needed to write
-one; it is being upstreamed to
-[make-all/tuya-local](https://github.com/make-all/tuya-local). Once a
-config lands, the same `device_id` + `local_key` + IP are all that is
-needed — no HACS hacks required.
 
 ## What is NOT integrated (yet)
 
