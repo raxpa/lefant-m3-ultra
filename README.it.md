@@ -16,6 +16,11 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Due dipendenze: **`tinytuya`** — il cuore, usato da OGNI comando del CLI
+per parlare Tuya in LAN. **`frida`** — opzionale, serve **solo** a
+`lefant extract` (leggere la local_key dall'app nell'emulatore Android).
+Se hai già la key, basta `pip install tinytuya`.
+
 Alias comodo: `alias lefant="python3 ~/Documents/GitHub/Lefant/lefant.py"`
 
 ## Passo 1 — trova il robot in rete
