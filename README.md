@@ -162,18 +162,19 @@ usa il frame `AA len 14 <passate> <n_stanze> <id...> <cksum>` su **dp15**,
 preceduto da `dp2=true` + `dp1=false` e seguito da `dp4=CleanModeSectorbased`
 — la stessa sequenza che `clean-rooms` invia automaticamente.
 
-## Home Assistant (quando vorrai)
+## Home Assistant
 
-Con `device_id` + `local_key` + IP + versione hai già tutto il necessario:
+Integrazione verificata su HAOS — guida completa in
+[`docs/home-assistant.md`](docs/home-assistant.md), esempio di config in
+[`homeassistant/lefant.yaml`](homeassistant/lefant.yaml).
 
-- **Tuya Local** ([make-all/tuya-local](https://github.com/make-all/tuya-local),
-  via HACS) oppure **LocalTuya** ([xZetsubou/hass-localtuya](https://github.com/xZetsubou/hass-localtuya),
-  supporta protocollo 3.5).
-- Il M3 Ultra non ha un profilo pronto: crea l'entità `vacuum` mappando i DP che
-  scopri con `lefant dps`/`monitor` — i risultati sono il contributo che la
-  community sta cercando.
-- Ponte veloce senza HACS: uno script `shell_command` in HA che chiama
-  `lefant.py start|dock|...`, oppure una piccola bridge MQTT futura.
+- **shell_command (funziona oggi, niente HACS)**: copi `lefant.py` +
+  `config.json` + il pacchetto `tinytuya` vendored in `/config/lefant/` e
+  ogni comando CLI diventa un'azione HA (`shell_command.lefant_*`), più
+  sensori batteria/stato via `command_line`.
+- **tuya-local**: entità `vacuum` nativa quando esisterà un config per il
+  modello — la nostra mappa DP verificata è stata preparata per essere
+  contribuita upstream.
 
 ## Note e limiti
 
